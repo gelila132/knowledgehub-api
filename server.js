@@ -8,6 +8,7 @@ const helmet = require("helmet");
 const authRoutes = require("./src/routes/authRoutes");
 const userRoutes = require("./src/routes/userRoutes");
 const questionRoutes = require("./src/routes/questionRoutes");
+const answerRoutes = require("./src/routes/answerRoutes");
 
 const app = express();
 
@@ -32,6 +33,7 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/questions", questionRoutes);
+app.use("/api", answerRoutes);
 
 const PORT = process.env.PORT || 5000;
 
