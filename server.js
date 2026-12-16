@@ -11,6 +11,8 @@ const questionRoutes = require("./src/routes/questionRoutes");
 const answerRoutes = require("./src/routes/answerRoutes");
 const commentRoutes = require("./src/routes/commentRoutes");
 const voteRoutes = require("./src/routes/voteRoutes");
+const adminRoutes = require("./src/routes/adminRoutes");
+const searchRoutes = require("./src/routes/searchRoutes");
 const app = express();
 
 app.use(helmet());
@@ -37,6 +39,8 @@ app.use("/api/questions", questionRoutes);
 app.use("/api", answerRoutes);
 app.use("/api", commentRoutes);
 app.use("/api", voteRoutes);
+app.use("/api/admin", adminRoutes);
+app.use("/api", searchRoutes);
 
 const PORT = process.env.PORT || 5000;
 

@@ -1,9 +1,13 @@
+
 const { z } = require("zod");
 const prisma = require("../config/database");
+
 const {
   createAnswerSchema,
   updateAnswerSchema
 } = require("../validators/answerValidator");
+
+const { sendEmail } = require("../utils/emailService");
 
 function isValidUUID(id) {
   return z.string().uuid().safeParse(id).success;
@@ -46,6 +50,7 @@ async function getAnswersForQuestion(req, res) {
     });
   } catch (error) {
     console.error("Get answers error:", error);
+
     return res.status(500).json({
       message: "Could not retrieve answers"
     });
@@ -70,15 +75,19 @@ async function createAnswer(req, res) {
       });
     }
 
+    // Find the question and its owner.
     const question = await prisma.question.findUnique({
       where: { id: questionId },
-      select: { id: true }
+      include: {
+        author: true
+      }
     });
 
     if (!question) {
       return res.status(404).json({ message: "Question not found" });
     }
 
+    // Create the answer.
     const answer = await prisma.answer.create({
       data: {
         body: parsed.data.body,
@@ -95,12 +104,28 @@ async function createAnswer(req, res) {
       }
     });
 
+    // Send an email notification to the question owner.
+    if (question && question.authorId !== req.user.id) {
+      await sendEmail(
+        question.author.email,
+        "New Answer to Your Question - KnowledgeHub",
+        `
+          <h2>Hello ${question.author.name},</h2>
+          <p>Someone has posted a new answer to your question:</p>
+          <h3>${question.title}</h3>
+          <p>Log in to KnowledgeHub to view the answer.</p>
+          <p>Thank you for using KnowledgeHub!</p>
+        `
+      );
+    }
+
     return res.status(201).json({
       message: "Answer created successfully",
       answer
     });
   } catch (error) {
     console.error("Create answer error:", error);
+
     return res.status(500).json({
       message: "Could not create answer"
     });
@@ -144,6 +169,7 @@ async function getAnswerById(req, res) {
     });
   } catch (error) {
     console.error("Get answer error:", error);
+
     return res.status(500).json({
       message: "Could not retrieve answer"
     });
@@ -204,6 +230,7 @@ async function updateAnswer(req, res) {
     });
   } catch (error) {
     console.error("Update answer error:", error);
+
     return res.status(500).json({
       message: "Could not update answer"
     });
@@ -245,17 +272,23 @@ async function deleteAnswer(req, res) {
     });
   } catch (error) {
     console.error("Delete answer error:", error);
+
     return res.status(500).json({
       message: "Could not delete answer"
     });
   }
 }
 
-const acceptAnswer = async (req, res) => {
+// PATCH /api/answers/:id/accept
+async function acceptAnswer(req, res) {
   try {
     const { id } = req.params;
 
-    // Find the answer and its question
+    if (!isValidUUID(id)) {
+      return res.status(400).json({ message: "Invalid answer ID" });
+    }
+
+    // Find the answer and its question.
     const answer = await prisma.answer.findUnique({
       where: { id },
       include: {
@@ -269,14 +302,14 @@ const acceptAnswer = async (req, res) => {
       });
     }
 
-    // Only the owner of the question can accept an answer
+    // Only the owner of the question can accept an answer.
     if (answer.question.authorId !== req.user.id) {
       return res.status(403).json({
         message: "Only the question owner can accept an answer"
       });
     }
 
-    // Save this answer as the accepted answer
+    // Save this answer as the accepted answer.
     const updatedQuestion = await prisma.question.update({
       where: { id: answer.questionId },
       data: {
@@ -296,7 +329,7 @@ const acceptAnswer = async (req, res) => {
       message: "Failed to accept answer"
     });
   }
-};
+}
 
 module.exports = {
   getAnswersForQuestion,
