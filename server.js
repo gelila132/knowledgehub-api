@@ -1,10 +1,10 @@
-
 require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
-
+const swaggerUi = require("swagger-ui-express");
+const swaggerSpec = require("./src/config/swagger");
 const authRoutes = require("./src/routes/authRoutes");
 const userRoutes = require("./src/routes/userRoutes");
 const questionRoutes = require("./src/routes/questionRoutes");
@@ -14,7 +14,7 @@ const voteRoutes = require("./src/routes/voteRoutes");
 const adminRoutes = require("./src/routes/adminRoutes");
 const searchRoutes = require("./src/routes/searchRoutes");
 const app = express();
-
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.use(helmet());
 app.use(cors());
 app.use(express.json());
