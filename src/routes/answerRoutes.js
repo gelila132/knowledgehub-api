@@ -1,3 +1,4 @@
+
 const express = require("express");
 
 const {
@@ -5,24 +6,30 @@ const {
   createAnswer,
   getAnswerById,
   updateAnswer,
-  deleteAnswer
+  deleteAnswer,
+  acceptAnswer
 } = require("../controllers/answerController");
 
 const { protect } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-// List answers for a question
+// Get all answers for a question
 router.get("/questions/:questionId/answers", getAnswersForQuestion);
 
-// Create an answer (login required)
+// Create an answer
 router.post("/questions/:questionId/answers", protect, createAnswer);
 
-// View one answer
+// Accept an answer (question owner only)
+router.patch("/answers/:id/accept", protect, acceptAnswer);
+
+// Get one answer
 router.get("/answers/:id", getAnswerById);
 
-// Update or delete an answer (login required)
+// Update an answer
 router.patch("/answers/:id", protect, updateAnswer);
+
+// Delete an answer
 router.delete("/answers/:id", protect, deleteAnswer);
 
 module.exports = router;

@@ -251,10 +251,58 @@ async function deleteAnswer(req, res) {
   }
 }
 
+const acceptAnswer = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Find the answer and its question
+    const answer = await prisma.answer.findUnique({
+      where: { id },
+      include: {
+        question: true
+      }
+    });
+
+    if (!answer) {
+      return res.status(404).json({
+        message: "Answer not found"
+      });
+    }
+
+    // Only the owner of the question can accept an answer
+    if (answer.question.authorId !== req.user.id) {
+      return res.status(403).json({
+        message: "Only the question owner can accept an answer"
+      });
+    }
+
+    // Save this answer as the accepted answer
+    const updatedQuestion = await prisma.question.update({
+      where: { id: answer.questionId },
+      data: {
+        acceptedAnswerId: answer.id
+      }
+    });
+
+    return res.status(200).json({
+      message: "Answer accepted successfully",
+      question: updatedQuestion,
+      acceptedAnswer: answer
+    });
+  } catch (error) {
+    console.error("Accept answer error:", error);
+
+    return res.status(500).json({
+      message: "Failed to accept answer"
+    });
+  }
+};
+
 module.exports = {
   getAnswersForQuestion,
   createAnswer,
   getAnswerById,
   updateAnswer,
-  deleteAnswer
+  deleteAnswer,
+  acceptAnswer
 };
